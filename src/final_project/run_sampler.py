@@ -3,6 +3,7 @@ import json
 import numpy as np
 import ipdb
 from scipy.special import logsumexp
+from tqdm import tqdm
 import torch
 import torch.nn.functional as F
 from transformers import AutoTokenizer, AutoModelForCausalLM
@@ -11,7 +12,7 @@ LANGUAGE_BEGIN_TAG = "<language>"
 LANGUAGE_END_TAG = "</language>"
 CODE_BEGIN_TAG = "<code>"
 CODE_END_TAG = "</code>"
-PROGRAM_LENGTH_PARAM = 0.5 #1 - one was too strong based on manual inspection
+PROGRAM_LENGTH_PARAM = 0.1 #1 - one was too strong based on manual inspection
 
 
 def create_initial_prompt(init_prompt_template, expr):
@@ -21,18 +22,15 @@ def create_initial_prompt(init_prompt_template, expr):
     prompt += LANGUAGE_END_TAG + "\n"
     return prompt
 
-def create_gen_model_prompt(score_prompt, h, nl_expr):
-    prompt = score_prompt + "\n\n"
-    prompt += CODE_BEGIN_TAG + "\n"
-    prompt += h + "\n"
-    prompt += CODE_END_TAG + "\n"
-    prompt += LANGUAGE_BEGIN_TAG + "\n"
-    prompt += nl_expr + "\n"
-    prompt += LANGUAGE_END_TAG + "\n"
-    return prompt
-
-
-
+# def create_gen_model_prompt(score_prompt, h, nl_expr):
+#     prompt = score_prompt + "\n\n"
+#     prompt += CODE_BEGIN_TAG + "\n"
+#     prompt += h + "\n"
+#     prompt += CODE_END_TAG + "\n"
+#     prompt += LANGUAGE_BEGIN_TAG + "\n"
+#     prompt += nl_expr + "\n"
+#     prompt += LANGUAGE_END_TAG + "\n"
+#     return prompt
 
 def sample_from_proposal(prompt, model, tokenizer):
     text = tokenizer.apply_chat_template(
@@ -45,7 +43,7 @@ def sample_from_proposal(prompt, model, tokenizer):
         **model_inputs,
         max_new_tokens=1024,
         do_sample=True,
-        temperature=1.5, #0.7 this is recommended by the huggingface model card page but is too deterministic
+        temperature=3, #0.7 this is recommended by the huggingface model card page but is too deterministic
         top_p=1.0,
         top_k=0,
         return_dict_in_generate=True,
@@ -94,13 +92,12 @@ def initialize_pf(num_particles, init_prompt_template, gen_model_prompt_template
     hypotheses = num_particles * [None]
     log_weights = np.zeros(num_particles)
     init_prompt = create_initial_prompt(init_prompt_template, nl_expr)
-    for i in range(num_particles):
+    for i in tqdm(range(num_particles)):
         proposal_log_prob, h = sample_from_proposal(init_prompt, model, tokenizer)
         if h is None:
             log_weights[i] = -np.inf 
             continue
         gen_model_log_prob = score_hypothesis_observation(gen_model_prompt_template, h, nl_expr, model, tokenizer) + prior_log_prob(h)
-        # gen_model_log_prob = score_hypothesis_observation_pair(score_prompt, model, tokenizer)
         hypotheses[i] = h
         log_weights[i] = gen_model_log_prob - proposal_log_prob
     if np.all(np.isneginf(log_weights)):
@@ -123,13 +120,12 @@ def update_pf(particles, update_prompt_template, gen_model_prompt_template, nl_e
     hypotheses = len(particles[0]) * [None]
     log_weights = np.zeros(len(hypotheses))
     update_prompt_template = update_update_prompt_template(update_prompt_template, nl_exprs)
-    for i, (old_h, _) in enumerate(zip(*particles)):
+    for i, (old_h, _) in tqdm(enumerate(zip(*particles))):
         prompt = update_prompt_template.replace("<insert-old-code-here>", old_h)
         proposal_log_prob, h = sample_from_proposal(prompt, model, tokenizer)
         if h is None:
             log_weights[i] = -np.inf 
             continue
-        score_prompt = create_gen_model_prompt(gen_model_prompt_template, h, "\n".join(nl_exprs))
         gen_model_log_prob = score_hypothesis_observation(gen_model_prompt_template, h, "\n".join(nl_exprs), model, tokenizer) + prior_log_prob(h)
         hypotheses[i] = h
         log_weights[i] = gen_model_log_prob - proposal_log_prob
@@ -151,12 +147,13 @@ def print_particles(particles):
         print(f"Hypothesis: {h.strip()}")
         print(f"Surprisal: {-lw:0.4f}")
         print("----------------------------------------------------")
-        print("\n\n")
+
 
 def particle_filter(num_particles, nl_exprs, model, tokenizer, init_prompt_template, update_prompt_template, gen_model_prompt_template):
     ipdb.set_trace()
     all_states = [] # list of dictionaries: full prompt, prev nl exprs, prev prog, current nl exprs, current program
     particles = initialize_pf(num_particles, init_prompt_template, gen_model_prompt_template, nl_exprs[0], model, tokenizer)
+    print_particles(particles)
     all_states.append({
         "particles": [{"h": h, "lw": lw.item()} for (h, lw) in zip(*particles)]
     })
@@ -217,6 +214,11 @@ def load_and_prepare_nl_exprs():
         "WHAT: two slanted lines | WHERE: from the lower sides of the rectangle, angled down and outward",
     ]
     return exprs
+
+def save_model_outputs(outputs):
+    with open("outputs.json", "w") as f:
+        json.dump(outputs, f, indext=4)
+    print("Saved model outputs.")
 
 def main():
     print("Loading prompt templates...", end="")
