@@ -1,4 +1,5 @@
 import re
+import json
 import numpy as np
 import ipdb
 from scipy.special import logsumexp
@@ -10,7 +11,7 @@ LANGUAGE_BEGIN_TAG = "<language>"
 LANGUAGE_END_TAG = "</language>"
 CODE_BEGIN_TAG = "<code>"
 CODE_END_TAG = "</code>"
-PROGRAM_LENGTH_PARAM = 1
+PROGRAM_LENGTH_PARAM = 0.5 #1 - one was too strong based on manual inspection
 
 
 def create_initial_prompt(init_prompt_template, expr):
@@ -44,7 +45,7 @@ def sample_from_proposal(prompt, model, tokenizer):
         **model_inputs,
         max_new_tokens=1024,
         do_sample=True,
-        temperature=0.7,
+        temperature=1.5 #0.7 this is recommended by the huggingface model card page but is too deterministic
         top_p=1.0,
         top_k=0,
         return_dict_in_generate=True,
@@ -59,7 +60,7 @@ def sample_from_proposal(prompt, model, tokenizer):
 # TODO: check
 def extract_code(tokenizer, output_ids, logp):
     text = tokenizer.decode(output_ids)
-    matches = list(re.finditer(rf"{CODE_BEGIN_TAG}(.*?){CODE_END_TAG}", text, re.S))
+    matches = list(re.finditer(rf"{CODE_BEGIN_TAG}\n(.*?)\n{CODE_END_TAG}", text, re.S))
     if not matches:
         return None, None
     start, end = matches[-1].span(1)   # code only, no tags
@@ -144,6 +145,14 @@ def resample(particles):
     new_particles = (new_hs, np.full(len(hs), -np.log(len(hs))))
     return new_particles
 
+def print_particles(particles):
+    for h, lw in zip(*particles):
+        print("----------------------------------------------------")
+        print(f"Hypothesis: {h.strip()}")
+        print(f"Surprisal: {-lw:0.4f}")
+        print("----------------------------------------------------")
+        print("\n\n")
+
 def particle_filter(num_particles, nl_exprs, model, tokenizer, init_prompt_template, update_prompt_template, gen_model_prompt_template):
     ipdb.set_trace()
     all_states = [] # list of dictionaries: full prompt, prev nl exprs, prev prog, current nl exprs, current program
@@ -155,6 +164,7 @@ def particle_filter(num_particles, nl_exprs, model, tokenizer, init_prompt_templ
     particles = resample(particles)
     for i in range(1, len(nl_exprs)):
         particles = update_pf(particles, update_prompt_template, gen_model_prompt_template, nl_exprs[:i+1], model, tokenizer)
+        print_particles(particles)
         all_states.append({
             "particles": [{"h": h, "lw": lw.item()} for (h, lw) in zip(*particles)]
         })
@@ -167,8 +177,11 @@ def initialize_lm():
     return model, tokenizer
 
 def load_initialize_pf_text():
-    with open("./lm_prompts/importance-sampling/nl-code-task-1.txt", "r") as f:
+    with open("./langdef.txt", "r") as f:
         text = f.read()
+        text += "\n\n"
+    with open("./lm_prompts/importance-sampling/nl-code-task-1.txt", "r") as f:
+        text += f.read()
         text += "\n\n"
     with open("./lm_prompts/importance-sampling/nl-code-examples.txt", "r") as f:
         text += f.read()
@@ -178,8 +191,11 @@ def load_initialize_pf_text():
     return text
 
 def load_update_pf_text():
-    with open("./lm_prompts/sequential-monte-carlo/nl-code-task-1.txt", "r") as f:
+    with open("./langdef.txt", "r") as f:
         text = f.read()
+        text += "\n\n"
+    with open("./lm_prompts/sequential-monte-carlo/nl-code-task-1.txt", "r") as f:
+        text += f.read()
         text += "\n\n"
     with open("./lm_prompts/sequential-monte-carlo/nl-code-examples.txt", "r") as f:
         text += f.read()
