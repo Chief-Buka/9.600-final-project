@@ -45,7 +45,7 @@ def sample_from_proposal(prompt, model, tokenizer):
         **model_inputs,
         max_new_tokens=1024,
         do_sample=True,
-        temperature=1.5 #0.7 this is recommended by the huggingface model card page but is too deterministic
+        temperature=1.5, #0.7 this is recommended by the huggingface model card page but is too deterministic
         top_p=1.0,
         top_k=0,
         return_dict_in_generate=True,
@@ -177,7 +177,7 @@ def initialize_lm():
     return model, tokenizer
 
 def load_initialize_pf_text():
-    with open("./langdef.txt", "r") as f:
+    with open("./lm_prompts/langdef.txt", "r") as f:
         text = f.read()
         text += "\n\n"
     with open("./lm_prompts/importance-sampling/nl-code-task-1.txt", "r") as f:
@@ -191,7 +191,7 @@ def load_initialize_pf_text():
     return text
 
 def load_update_pf_text():
-    with open("./langdef.txt", "r") as f:
+    with open("./lm_prompts/langdef.txt", "r") as f:
         text = f.read()
         text += "\n\n"
     with open("./lm_prompts/sequential-monte-carlo/nl-code-task-1.txt", "r") as f:
