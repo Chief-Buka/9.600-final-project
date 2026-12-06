@@ -1,7 +1,7 @@
 import re
 import numpy as np
 import ipdb
-from scipy impoer logsumexp
+from scipy.special import logsumexp
 import torch
 import torch.nn.functional as F
 from transformers import AutoTokenizer, AutoModelForCausalLM
