@@ -43,7 +43,7 @@ def sample_from_proposal(prompt, model, tokenizer):
         **model_inputs,
         max_new_tokens=1024,
         do_sample=True,
-        temperature=3, #0.7 this is recommended by the huggingface model card page but is too deterministic
+        temperature=0.7, #0.7 this is recommended by the huggingface model card page but is too deterministic
         top_p=1.0,
         top_k=0,
         return_dict_in_generate=True,
@@ -141,8 +141,11 @@ def resample(particles):
     new_particles = (new_hs, np.full(len(hs), -np.log(len(hs))))
     return new_particles
 
-def print_particles(particles):
+def print_particles(particles, i):
+    print(f"Stage: {i}")
     for h, lw in zip(*particles):
+        if h is None:
+            continue
         print("----------------------------------------------------")
         print(f"Hypothesis: {h.strip()}")
         print(f"Surprisal: {-lw:0.4f}")
@@ -152,7 +155,7 @@ def print_particles(particles):
 def particle_filter(num_particles, nl_exprs, model, tokenizer, init_prompt_template, update_prompt_template, gen_model_prompt_template):
     all_states = [] # list of dictionaries: full prompt, prev nl exprs, prev prog, current nl exprs, current program
     particles = initialize_pf(num_particles, init_prompt_template, gen_model_prompt_template, nl_exprs[0], model, tokenizer)
-    print_particles(particles)
+    print_particles(particles, 0)
     all_states.append({
         "particles": [{"h": h, "lw": lw.item()} for (h, lw) in zip(*particles)]
     })
@@ -160,7 +163,7 @@ def particle_filter(num_particles, nl_exprs, model, tokenizer, init_prompt_templ
     particles = resample(particles)
     for i in range(1, len(nl_exprs)):
         particles = update_pf(particles, update_prompt_template, gen_model_prompt_template, nl_exprs[:i+1], model, tokenizer)
-        print_particles(particles)
+        print_particles(particles, i)
         all_states.append({
             "particles": [{"h": h, "lw": lw.item()} for (h, lw) in zip(*particles)]
         })
@@ -168,8 +171,8 @@ def particle_filter(num_particles, nl_exprs, model, tokenizer, init_prompt_templ
     return all_states
 
 def initialize_lm():
-    tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen3-8B")
-    model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen3-8B", device_map="auto", torch_dtype="auto")
+    tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen3.6-27B")
+    model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen3.6-27B", device_map="auto", torch_dtype="auto")
     return model, tokenizer
 
 def load_initialize_pf_text():
@@ -215,8 +218,8 @@ def load_and_prepare_nl_exprs():
     return exprs
 
 def save_model_outputs(outputs):
-    with open("outputs.json", "w") as f:
-        json.dump(outputs, f, indext=4)
+    with open("./outputs/outputs.json", "w") as f:
+        json.dump(outputs, f, indent=4)
     print("Saved model outputs.")
 
 def main():
@@ -233,6 +236,7 @@ def main():
     print("done.")
     print("starting smc")
     all_states = particle_filter(5, nl_exprs, model, tokenizer, init_prompt_template, update_prompt_template, gen_model_prompt_template)
+    save_model_outputs(all_states)
     # load all files in, and maybe get terminal args
     # initialize the language model
     # format the natural language exprs to WHAT WHERE format
