@@ -6,110 +6,110 @@ The "WHAT" describes the object, and the "WHERE" describes where to put the obje
 
 <language>
 WHAT: large hexagon | WHERE: in the center
-<language/>
+</language>
 <code>
 (T (repeat (T l (M 1 0 -0.5 (/ 0.5 (tan (/ pi 6))))) 6 (M 1 (/ (* 2 pi) 6) 0 0)) (M 4 0 0 0))
-<code/>
+</code>
 <language>
 WHAT: large hexagon | WHERE: in the center
 WHAT: small square | WHERE: inside the hexagon, in the middle
-<language/>
+</language>
 <code>
 (C (T (repeat (T l (M 1 0 -0.5 (/ 0.5 (tan (/ pi 6))))) 6 (M 1 (/ (* 2 pi) 6) 0 0)) (M 4 0 0 0)) (T r (M 2 0 0 0)))
-<code/>
+</code>
 
 <language>
 WHAT: long flat rectangle | WHERE: across the middle of the page
 WHAT: two vertical lines | WHERE: going down from under each end of the rectangle
 WHAT: smaller rectangle | WHERE: centered inside the big rectangle
-<language/>
+</language>
 <code>
 (C (C (T (r_s 16 2) (M 1 0 0 2)) (repeat (T (T l (M 6 (/ pi 2) 0 0)) (M 1 0 -7 -5)) 2 (M 1 0 14 0))) (T (r_s 6 1) (M 1 0 0 2)))
-<code/>
+</code>
 <language>
 WHAT: long flat rectangle | WHERE: across the middle of the page
 WHAT: two vertical lines | WHERE: going down from under each end of the rectangle
 WHAT: smaller rectangle | WHERE: centered inside the big rectangle
 WHAT: horizontal line |  WHERE: connecting the two legs near the bottom
-<language/>
+</language>
 <code>
 (C (C (C (T (r_s 16 2) (M 1 0 0 2)) (repeat (T (T l (M 6 (/ pi 2) 0 0)) (M 1 0 -7 -5)) 2 (M 1 0 14 0))) (T (r_s 6 1) (M 1 0 0 2))) (T l (M 14 0 -7 -3)))
-<code/>
+</code>
 
 <language>
 WHAT: big circle | WHERE: in the center
 WHAT: slightly smaller circle | WHERE: just inside the big circle, same center
-<language/>
+</language>
 <code>
 (C (T c (M 8 0 0 0)) (T c (M 7 0 0 0)))
-<code/>
+</code>
 <language>
 WHAT: big circle | WHERE: in the center
 WHAT: slightly smaller circle | WHERE: just inside the big circle, same center
 WHAT: small square | WHERE: in the middle of the circles
-<language/>
+</language>
 <code>
 (C (C (T c (M 8 0 0 0)) (T c (M 7 0 0 0))) (T r (M 1 0 0 0)))
-<code/>
+</code>
 
 <language>
 WHAT: wide rectangle | WHERE: in the middle of the page
-<language/>
+</language>
 <code>
 (r_s 16 6)
-<code/>
+</code>
 <language>
 WHAT: wide rectangle | WHERE: in the middle of the page
 WHAT: 3 circles | WHERE: in a row inside the rectangle, evenly spaced
-<language/>
+</language>
 <code>
 (C (r_s 16 6) (repeat (T c (M 3 0 -5 0)) 3 (M 1 0 5 0)))
-<code/>
+</code>
 
 <language>
 WHAT: rectangle | WHERE: in the middle of the page
 WHAT: two circles | WHERE: under the rectangle, near each end, touching it
-<language/>
+</language>
 <code>
 (C (T (r_s 12 4) (M 1 0 0 1)) (repeat (T c (M 3 0 -4 -2.5)) 2 (M 1 0 8 0)))
-<code/>
+</code>
 <language>
 WHAT: rectangle | WHERE: in the middle of the page
 WHAT: two circles | WHERE: under the rectangle, near each end, touching it
 WHAT: small circle in each wheel | in the center of the wheel
-<language/>
+</language>
 <code>
 (C (C (T (r_s 12 4) (M 1 0 0 1)) (repeat (T c (M 3 0 -4 -2.5)) 2 (M 1 0 8 0))) (repeat (T c (M 1 0 -4 -2.5)) 2 (M 1 0 8 0)))
-<code/>
+</code>
 
 <language>
 WHAT: large hexagon | WHERE: in the center
 WHAT: small square | WHERE: inside the hexagon, in the middle
 WHAT: 8 tiny circles | WHERE: in a ring around the square, inside the hexagon
-<language/>
+</language>
 <code>
 (C (C (T (repeat (T l (M 1 0 -0.5 (/ 0.5 (tan (/ pi 6))))) 6 (M 1 (/ (* 2 pi) 6) 0 0)) (M 4 0 0 0)) (T r (M 2 0 0 0))) (repeat (T (T c (M 0.5 0 0 0)) (M 1 0 2.5 0)) 8 (M 1 (/ (* 2 pi) 8) 0 0)))
-<code/>
+</code>
 <language>
 WHAT: large hexagon | WHERE: in the center
 WHAT: small square | WHERE: inside the hexagon, in the middle
 WHAT: 8 tiny circles | WHERE: in a ring around the square, inside the hexagon
 WHAT: big circle | WHERE: around the whole hexagon, touching its corners
-<language/>
+</language>
 <code>
 (C (C (C (T (repeat (T l (M 1 0 -0.5 (/ 0.5 (tan (/ pi 6))))) 6 (M 1 (/ (* 2 pi) 6) 0 0)) (M 4 0 0 0)) (T r (M 2 0 0 0))) (repeat (T (T c (M 0.5 0 0 0)) (M 1 0 2.5 0)) 8 (M 1 (/ (* 2 pi) 8) 0 0))) (T c (M 8 0 0 0)))
-<code/>
+</code>
 
 <language>
 WHAT: long flat rectangle | WHERE: across the middle of the page
-<language/>
+</language>
 <code>
 (T (r_s 16 2) (M 1 0 0 2))
-<code/>
+</code>
 <language>
 WHAT: long flat rectangle | WHERE: across the middle of the page
 WHAT: two vertical lines | WHERE: going down from under each end of the rectangle
-<language/>
+</language>
 <code>
 (C (T (r_s 16 2) (M 1 0 0 2)) (repeat (T (T l (M 6 (/ pi 2) 0 0)) (M 1 0 -7 -5)) 2 (M 1 0 14 0)))
-<code/>
+</code>

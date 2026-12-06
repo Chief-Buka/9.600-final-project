@@ -1,15 +1,16 @@
 import re
 import numpy as np
 import ipdb
+from scipy impoer logsumexp
 import torch
 import torch.nn.functional as F
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
 LANGUAGE_BEGIN_TAG = "<language>"
-LANGUAGE_END_TAG = "<language/>"
+LANGUAGE_END_TAG = "</language>"
 CODE_BEGIN_TAG = "<code>"
-CODE_END_TAG = "<code/>"
-PROGRAM_LENGTH_PARAM = 0.1
+CODE_END_TAG = "</code>"
+PROGRAM_LENGTH_PARAM = 1
 
 
 def create_initial_prompt(init_prompt_template, expr):
@@ -29,79 +30,63 @@ def create_gen_model_prompt(score_prompt, h, nl_expr):
     prompt += LANGUAGE_END_TAG + "\n"
     return prompt
 
+
+
+
 def sample_from_proposal(prompt, model, tokenizer):
-    messages = [
-        {"role": "user", "content": prompt}
-    ]
     text = tokenizer.apply_chat_template(
-        messages,
-        tokenize=False,
-        add_generation_prompt=True,
-        enable_thinking=False 
+        [{"role": "user", "content": prompt}],
+        tokenize=False, add_generation_prompt=True, enable_thinking=False,
     )
     model_inputs = tokenizer([text], return_tensors="pt").to(model.device)
 
-    generated_ids = model.generate(
+    out = model.generate(
         **model_inputs,
         max_new_tokens=1024,
         do_sample=True,
         temperature=0.7,
-        top_p=0.8,
-        top_k=20,
-        min_p=0.0,
+        top_p=1.0,
+        top_k=0,
+        return_dict_in_generate=True,
+        output_scores=True,   # scores after temperature/top-p/top-k
     )
-    all_ids = generated_ids[:1]
-    output_ids = generated_ids[0][len(model_inputs.input_ids[0]):] #.to_list()
-    logprob, hypothesis = extract_log_probs_and_text(model, all_ids, output_ids, "code")
-    return log_prob, hypothesis
+    output_ids = out.sequences[0, model_inputs.input_ids.shape[1]:]
+    logp = model.compute_transition_scores(
+        out.sequences, out.scores, normalize_logits=True
+    )[0]
+    return extract_code(tokenizer, output_ids, logp)
 
-# TODO check
-def extract_log_probs_and_text(model, all_ids, output_ids, to_extract):
-    with torch.no_grad():
-        # TODO check
-        logits = model(all_ids, logits_to_keep=len(output_ids)+1).logits[0, :-1]
-    logp = -F.cross_entropy(logits.float(), output_ids, reduction="none")
-
+# TODO: check
+def extract_code(tokenizer, output_ids, logp):
     text = tokenizer.decode(output_ids)
-    # TODO check
-    if to_extract == "code":
-        match = list(re.findter(rf"{CODE_BEGIN_TAG}(.*?){CODE_END_TAG}", text, re.S))[-1]
-    elif to_extract == "lang":
-        match = list(re.findter(rf"{LANGUAGE_BEGIN_TAG}(.*?){LANGUAGE_END_TAG}", text, re.S))[-1]
-    start, end = match.span(1)
+    matches = list(re.finditer(rf"{CODE_BEGIN_TAG}(.*?){CODE_END_TAG}", text, re.S))
+    if not matches:
+        return None, None
+    start, end = matches[-1].span(1)   # code only, no tags
 
     ends = [len(tokenizer.decode(output_ids[:i+1])) for i in range(len(output_ids))]
     starts = [0] + ends[:-1]
     mask = torch.tensor([a < end and b > start for a, b in zip(starts, ends)], device=logp.device)
+    return logp[mask].sum().item(), matches[-1].group(1)
 
-    extracted = match.group(1)
-    total_logprob = logp[mask].sum().item()
-    return total_logprob, extracted
-
-def score_hypothesis_observation(score_prompt, model, tokenizer):
-    m = re.search(r"<tag>(.*?)<tag/>", text, re.S)
-    target = m.group(1)
-
+# TODO: check
+def score_hypothesis_observation(template, h, nl_expr, model, tokenizer):
+    prompt = f"{template}\n\n{CODE_BEGIN_TAG}\n{h.strip()}\n{CODE_END_TAG}\n"
     prefix = tokenizer.apply_chat_template(
         [{"role": "user", "content": prompt}],
         tokenize=False, add_generation_prompt=True, enable_thinking=False,
-    )
-    prefix += text[:m.start(1)]    # everything up to and including <tag>
-
+    ) + LANGUAGE_BEGIN_TAG + "\n"
+    target = nl_expr
     prefix_ids = tokenizer(prefix, return_tensors="pt").input_ids
     target_ids = tokenizer(target, return_tensors="pt").input_ids
     ids = torch.cat([prefix_ids, target_ids], dim=1).to(model.device)
-
     n = target_ids.shape[1]
     with torch.no_grad():
         logits = model(ids, logits_to_keep=n + 1).logits[0, :-1]
-    logp = -F.cross_entropy(logits.float(), ids[0, -n:], reduction="none")
-
-    total_logprob = logp.sum().item()
-    return total_logprob
+    return -F.cross_entropy(logits.float(), ids[0, -n:], reduction="sum").item()
 
 def prior_log_prob(h):
-    program_length = len(h)
+    program_length = len(h.strip())
     return -PROGRAM_LENGTH_PARAM * program_length
 
 def initialize_pf(num_particles, init_prompt_template, gen_model_prompt_template, nl_expr, model, tokenizer):
@@ -110,13 +95,17 @@ def initialize_pf(num_particles, init_prompt_template, gen_model_prompt_template
     init_prompt = create_initial_prompt(init_prompt_template, nl_expr)
     for i in range(num_particles):
         proposal_log_prob, h = sample_from_proposal(init_prompt, model, tokenizer)
-        score_prompt = create_gen_model_prompt(gen_model_prompt_template, h, nl_expr)
-        gen_model_log_prob = score_hypothesis_observation(score_prompt, model, tokenizer) + prior_log_prob(h)
+        if h is None:
+            log_weights[i] = -np.inf 
+            continue
+        gen_model_log_prob = score_hypothesis_observation(gen_model_prompt_template, h, nl_expr, model, tokenizer) + prior_log_prob(h)
         # gen_model_log_prob = score_hypothesis_observation_pair(score_prompt, model, tokenizer)
         hypotheses[i] = h
         log_weights[i] = gen_model_log_prob - proposal_log_prob
-    log_weights /= log_weights.sum()
-    return h, log_weights
+    if np.all(np.isneginf(log_weights)):
+        raise RuntimeError("No particle produced a valid code block")
+    log_weights -= logsumexp(log_weights)
+    return hypotheses, log_weights
 
 def update_update_prompt_template(prompt_template, nl_exprs):
     first_nl_exprs = LANGUAGE_BEGIN_TAG + "\n"
@@ -126,41 +115,55 @@ def update_update_prompt_template(prompt_template, nl_exprs):
     second_nl_exprs = LANGUAGE_BEGIN_TAG + "\n"
     second_nl_exprs += "\n".join(nl_exprs) + "\n"
     second_nl_exprs += LANGUAGE_END_TAG + "\n"
-    return first_nl_exprs + code_template + second_nl_exprs
+    prompt_template = prompt_template + "\n\n"
+    return prompt_template + first_nl_exprs + code_template + second_nl_exprs
 
 def update_pf(particles, update_prompt_template, gen_model_prompt_template, nl_exprs, model, tokenizer):
-    hypotheses = num_particles * [None]
-    log_weights = np.zeros(num_particles)
+    hypotheses = len(particles[0]) * [None]
+    log_weights = np.zeros(len(hypotheses))
     update_prompt_template = update_update_prompt_template(update_prompt_template, nl_exprs)
-    for i, (old_h, _) in enumerate(zip(particles)):
-        prompt = re.sub("<insert-old-code-here>", old_h, update_prompt_template)
+    for i, (old_h, _) in enumerate(zip(*particles)):
+        prompt = update_prompt_template.replace("<insert-old-code-here>", old_h)
         proposal_log_prob, h = sample_from_proposal(prompt, model, tokenizer)
+        if h is None:
+            log_weights[i] = -np.inf 
+            continue
         score_prompt = create_gen_model_prompt(gen_model_prompt_template, h, "\n".join(nl_exprs))
-        gen_model_log_prob = score_hypothesis_observation(score_prompt, model, tokenizer) + prior_log_prob(h)
+        gen_model_log_prob = score_hypothesis_observation(gen_model_prompt_template, h, "\n".join(nl_exprs), model, tokenizer) + prior_log_prob(h)
         hypotheses[i] = h
         log_weights[i] = gen_model_log_prob - proposal_log_prob
-    log_weights /= log_weights
-    return h, log_weights
+    if np.all(np.isneginf(log_weights)):
+        raise RuntimeError("No particle produced a valid code block")
+    log_weights -= logsumexp(log_weights)
+    return hypotheses, log_weights
+
+def resample(particles):
+    hs, log_weights = particles
+    probs = np.exp(log_weights)
+    new_hs = np.random.choice(hs, size=len(hs), replace=True, p=probs)
+    new_particles = (new_hs, np.full(len(hs), -np.log(len(hs))))
+    return new_particles
 
 def particle_filter(num_particles, nl_exprs, model, tokenizer, init_prompt_template, update_prompt_template, gen_model_prompt_template):
     ipdb.set_trace()
     all_states = [] # list of dictionaries: full prompt, prev nl exprs, prev prog, current nl exprs, current program
     particles = initialize_pf(num_particles, init_prompt_template, gen_model_prompt_template, nl_exprs[0], model, tokenizer)
     all_states.append({
-        "particles": [{"h": h, "lw": lw.item()} for (h, lw) in zip(particles)]
+        "particles": [{"h": h, "lw": lw.item()} for (h, lw) in zip(*particles)]
     })
     # lets assume resampling for now
-    particles = maybe_resample(particles)
+    particles = resample(particles)
     for i in range(1, len(nl_exprs)):
         particles = update_pf(particles, update_prompt_template, gen_model_prompt_template, nl_exprs[:i+1], model, tokenizer)
         all_states.append({
-            "particles": [{"h": h, "lw": lw.item()} for (h, lw) in zip(particles)]
+            "particles": [{"h": h, "lw": lw.item()} for (h, lw) in zip(*particles)]
         })
+        particles = resample(particles)
     return all_states
 
 def initialize_lm():
     tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen3-8B")
-    model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen3-8B", device_map="auto")
+    model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen3-8B", device_map="auto", torch_dtype="auto")
     return model, tokenizer
 
 def load_initialize_pf_text():
@@ -192,10 +195,10 @@ def load_gen_model_text():
 
 def load_and_prepare_nl_exprs():
     exprs = [
-        "WHAT: tall rectangle | WHERE: in the center of the page"
-        "WHAT: triangle | WHERE: on top of the rectangle"
-        "WHAT: two circles | WHERE: stacked in the upper half of the rectangle"
-        "WHAT: two slanted lines | WHERE: from the lower sides of the rectangle, angled down and outward"
+        "WHAT: tall rectangle | WHERE: in the center of the page",
+        "WHAT: triangle | WHERE: on top of the rectangle",
+        "WHAT: two circles | WHERE: stacked in the upper half of the rectangle",
+        "WHAT: two slanted lines | WHERE: from the lower sides of the rectangle, angled down and outward",
     ]
     return exprs
 
