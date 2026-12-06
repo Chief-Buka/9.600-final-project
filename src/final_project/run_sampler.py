@@ -164,29 +164,29 @@ def initialize_lm():
     return model, tokenizer
 
 def load_initialize_pf_text():
-    with open("lm_prompts/importance-sampling/nl-code-task1.txt", "r") as f:
+    with open("./lm_prompts/importance-sampling/nl-code-task-1.txt", "r") as f:
         text = f.read()
         text += "\n\n"
-    with open("lm_prompts/importance-sampling/nl-code-examples.txt", "r") as f:
+    with open("./lm_prompts/importance-sampling/nl-code-examples.txt", "r") as f:
         text += f.read()
         text += "\n\n"
-    with open("lm_prompts/importance-sampling/nl-code-task2.txt", "r") as f:
+    with open("./lm_prompts/importance-sampling/nl-code-task-2.txt", "r") as f:
         text += f.read()
     return text
 
 def load_update_pf_text():
-    with open("lm_prompts/sequential-monte-carlo/nl-code-task1.txt", "r") as f:
+    with open("./lm_prompts/sequential-monte-carlo/nl-code-task-1.txt", "r") as f:
         text = f.read()
         text += "\n\n"
-    with open("lm_prompts/sequential-monte-carlo/nl-code-examples.txt", "r") as f:
+    with open("./lm_prompts/sequential-monte-carlo/nl-code-examples.txt", "r") as f:
         text += f.read()
         text += "\n\n"
-    with open("lm_prompts/sequential-monte-carlo/nl-code-task2.txt", "r") as f:
+    with open("./lm_prompts/sequential-monte-carlo/nl-code-task-2.txt", "r") as f:
         text += f.read()
     return text
 
 def load_gen_model_text():
-    with open("lm_prompts/gen_model_scoring.txt", "r") as f:
+    with open("./lm_prompts/gen_model_scoring.txt", "r") as f:
         text = f.read()
     return text
 
@@ -200,11 +200,18 @@ def load_and_prepare_nl_exprs():
     return exprs
 
 def main():
+    print("Loading prompt templates...", end="")
     init_prompt_template = load_initialize_pf_text()
     update_prompt_template = load_update_pf_text()
     gen_model_prompt_template = load_gen_model_text()
+    print("done.")
+    print("Loading language model")
     model, tokenizer = initialize_lm()
+    print("done.")
+    print("Loading and formatting natural language expressions...", end="")
     nl_exprs = load_and_prepare_nl_exprs()
+    print("done.")
+    print("starting smc")
     all_states = particle_filter(5, nl_exprs, model, tokenizer, init_prompt_template, update_prompt_template, gen_model_prompt_template)
     ipdb.set_trace()
     # load all files in, and maybe get terminal args
