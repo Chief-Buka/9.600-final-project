@@ -150,7 +150,6 @@ def print_particles(particles):
 
 
 def particle_filter(num_particles, nl_exprs, model, tokenizer, init_prompt_template, update_prompt_template, gen_model_prompt_template):
-    ipdb.set_trace()
     all_states = [] # list of dictionaries: full prompt, prev nl exprs, prev prog, current nl exprs, current program
     particles = initialize_pf(num_particles, init_prompt_template, gen_model_prompt_template, nl_exprs[0], model, tokenizer)
     print_particles(particles)
@@ -234,7 +233,6 @@ def main():
     print("done.")
     print("starting smc")
     all_states = particle_filter(5, nl_exprs, model, tokenizer, init_prompt_template, update_prompt_template, gen_model_prompt_template)
-    ipdb.set_trace()
     # load all files in, and maybe get terminal args
     # initialize the language model
     # format the natural language exprs to WHAT WHERE format
