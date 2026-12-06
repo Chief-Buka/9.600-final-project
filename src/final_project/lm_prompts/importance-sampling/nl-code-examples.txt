@@ -1,0 +1,60 @@
+Here are a few examples of the translation from natural language instructions to code.
+Each example has the natural language instruction delimited by language tags, followed by the code translation delimited by code tags.
+The language instruction consists of a sequence of "WHAT" and a "WHERE" statements.
+The "WHAT" describes the object, and the "WHERE" describes where to put the object.
+
+</language>
+WHAT: large hexagon | WHERE: in the center
+<language/>
+</code>
+(T (repeat (T l (M 1 0 -0.5 (/ 0.5 (tan (/ pi 6))))) 6 (M 1 (/ (* 2 pi) 6) 0 0)) (M 4 0 0 0))
+<code/>
+
+</language>
+WHAT: big circle | WHERE: in the bottom right
+<language/>
+</code>
+(T c (M 8 0 8 -8))
+<code/>
+
+</language>
+WHAT: horizontal line | WHERE: across the middle of the page
+<language/>
+</code>
+(T l (M 20 0 -10 0))
+<code/>
+
+</language>
+WHAT: rectangle | WHERE: in the middle of the page
+<language/>
+</code>
+(T (r_s 12 4) (M 1 0 0 1))
+<code/>
+
+</language>
+WHAT: pentagon | WHERE: in the center, pointing up
+<language/>
+</code>
+(T (repeat (T l (M 1 0 -0.5 (/ 0.5 (tan (/ pi 5))))) 5 (M 1 (/ (* 2 pi) 5) 0 0)) (M 5 pi 0 0))
+<code/>
+
+</language>
+WHAT: wide rectangle | WHERE: in the middle of the page
+<language/>
+</code>
+(r_s 16 6)
+<code/>
+
+</language>
+WHAT: long flat rectangle | WHERE: across the middle of the page
+<language/>
+</code>
+(T (r_s 16 2) (M 1 0 0 2))
+<code/>
+
+</language>
+WHAT: square | WHERE: in the top left corner
+<language/>
+</code>
+(T r (M 4 0 -9 9))
+<code/>

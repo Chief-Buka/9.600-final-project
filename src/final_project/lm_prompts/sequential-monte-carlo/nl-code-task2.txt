@@ -1,0 +1,2 @@
+You will now get a the old pair of (natural language, code) followed by the updated natural language instructions each delimited by their tags.
+Generate the corresponding updated code translation along with the code tag denoting the end of the translation.

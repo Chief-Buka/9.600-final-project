@@ -1,0 +1,198 @@
+Description of the programming language
+
+Each program in the language is an S-expression of the form (function arg1 arg2 ...)
+Running the program will produce a drawing.
+
+Here is a definition of the base parts of the language:
+
+“l” is a line from (0,0) to (1,0)
+“c” is a circle of diameter 1 (radius 0.5) centered at the origin
+“r” is a 1 by 1 square centered at the origin
+"(r_s width height) is a width by height rectabgle centered at the origin
+“(M scale angle delta_x delta_y)” creates a transform where "scale" is the amount to scale the object, "angle" is the amount to rotate the object, "delta_x" is how much to shift the object along the x-axis, "delta_y" is how much to shift the object along the y-axis
+"(T drawing m)" applies transform m to the drawing. Nested transforms work inside out, so (T (T d A) B) applies A then B
+"(C a b)" draws a and b together. This can be nested to draw more than two parts together such as (C (C a b ) z)
+"(repeat drawing n m)" draws n 
+any number literal works such as integers like 3 and floats like -0.75. "pi" is also a usable number.
+"(+ a b)" adds a and b
+"(- a b)" subtracts b from a
+"(* a b)" mulitplies a and b
+"(/ a b)" divides a by b
+"(pow a b)" mulitples a by itself b times
+"(max a b)" takes the max of a and b
+"(min a b)" takes the min of a and b
+"(sin a)" takes the sine of a
+"(cos a)" takes the cosine of a
+"(tan a)" takes the tangent of a
+
+Here is a definition of the grammar of the language:
+
+program   ::= drawing
+
+drawing   ::= "l" | "c" | "r"
+            | "(" "r_s" number number ")"
+            | "(" "T" drawing transform ")"
+            | "(" "C" drawing drawing ")"
+            | "(" "repeat" drawing number transform ")"
+
+transform ::= "(" "M" number number number number ")"
+
+number    ::= literal | "pi"
+            | "(" binop number number ")"
+            | "(" unop number ")"
+
+binop     ::= "+" | "-" | "*" | "/" | "pow" | "max" | "min"
+unop      ::= "sin" | "cos" | "tan"
+
+literal   ::= ["-"] digits ["." digits]
+
+digits    ::= "(0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9") [digits]
+
+Here are a few examples of (natural language, code) pairs.
+Each example has the code translation delimited by code tags, followed by the natural language instructions delimited by language tags.
+The language instruction consists of a sequence of "WHAT" and a "WHERE" statements.
+The "WHAT" describes the object, and the "WHERE" describes where to put the object.
+
+<language>
+WHAT: circle | WHERE: in the center
+<language/>
+<code>
+(T c (M 6 0 0 0))
+<code/>
+
+<language>
+WHAT: horizontal line | WHERE: across the middle of the page
+<language/>
+<code>
+(T c (M 6 0 0 0))
+<code/>
+
+<language>
+WHAT: square | WHERE: in the top left corner
+<language/>
+<code>
+(T r (M 4 0 -9 9))
+<code/>
+
+<language>
+WHAT: pentagon | WHERE: in the center, pointing up
+<language/>
+<code>
+(T (repeat (T l (M 1 0 -0.5 (/ 0.5 (tan (/ pi 5))))) 5 (M 1 (/ (* 2 pi) 5) 0 0)) (M 5 pi 0 0))
+<code/>
+
+<language>
+WHAT: big circle | WHERE: in the center
+WHAT: small circle | WHERE: inside the big circle, at its center
+<language/>
+<code>
+(C (T c (M 8 0 0 0)) (T c (M 2 0 0 0)))
+<code/>
+
+<language>
+WHAT: tall rectangle | WHERE: in the center
+WHAT: small circle | WHERE: inside the rectangle, near the top
+<language/>
+<code>
+(C (r_s 4 10) (T c (M 2 0 0 3)))
+<code/>
+
+<language>
+WHAT: row of 5 small squares | WHERE: across the middle, evenly spaced
+WHAT: long horizontal line | WHERE: inside the rectangle, just under the squares
+<language/>
+<code>
+(C (repeat (T r (M 2 0 -8 0)) 5 (M 1 0 4 0)) (T l (M 20 0 -10 -2)))
+<code/>
+
+<language>
+WHAT: row of 5 small squares | WHERE: across the middle, evenly spaced
+WHAT: long horizontal line | WHERE: inside the rectangle, just under the squares
+<language/>
+<code>
+(C (repeat (T r (M 2 0 -8 0)) 5 (M 1 0 4 0)) (T l (M 20 0 -10 -2)))
+<code/>
+
+<language>
+WHAT: circle | WHERE: in the center
+WHAT: 8 short lines | WHERE: radiating out around the circle, evenly spaced
+WHAT: small circle | WHERE: in the middle of the big circle
+<language/>
+<code>
+(C (C (T c (M 5 0 0 0)) (repeat (T l (M 2 0 3 0)) 8 (M 1 (/ pi 4) 0 0))) (T c (M 1 0 0 0)))
+<code/>
+
+<language>
+WHAT: flat rectangle | WHERE: a little above the middle of the page
+WHAT: two vertical lines | WHERE: going straight down from under each end of the rectangle
+WHAT: horizontal line | WHERE: connecting the two legs halfway down
+<language/>
+<code>
+(C (C (T (r_s 8 1) (M 1 0 0 2)) (repeat (T l (M 6 (- 0 (/ pi 2)) -3 1.5)) 2 (M 1 0 6 0))) (T l (M 6 0 -3 -2)))
+<code/>
+
+<language>
+WHAT: 4 circles | WHERE: in a 2 by 2 grid in the center
+WHAT: square | WHERE: around all four circles
+WHAT: small plus sign | WHERE: in the middle, between the circles
+<language/>
+<code>
+(C (C (repeat (repeat (T c (M 3 0 -2 -2)) 2 (M 1 0 4 0)) 2 (M 1 0 0 4)) (T r (M 8 0 0 0))) (C (T l (M 2 0 -1 0)) (T l (M 2 (/ pi 2) 0 -1))))
+<code/>
+
+<language>
+WHAT: big circle | WHERE: in the center
+WHAT: 12 short tick marks | WHERE: evenly spaced around the inside edge of the circle
+WHAT: short line | WHERE: from the center pointing straight up
+WHAT: longer line | WHERE: from the center pointing right
+<language/>
+<code>
+(C (C (C (T c (M 10 0 0 0)) (repeat (T l (M 1 0 4 0)) 12 (M 1 (/ pi 6) 0 0))) (T l (M 2.5 (/ pi 2) 0 0))) (T l (M 3.5 0 0 0)))
+<code/>
+
+<language>
+WHAT: big square | WHERE: in the center
+WHAT: triangle roof | WHERE: on top of the square
+WHAT: tall narrow rectangle | WHERE: at the bottom middle of the square, like a door
+WHAT: small square | WHERE: in the upper left of the big square, like a window
+<language/>
+<code>
+(C (C (C (T r (M 8 0 0 0)) (C (T l (M (pow 32 0.5) (/ pi 4) -4 4)) (T l (M (pow 32 0.5) (* 3 (/ pi 4)) 4 4)))) (T (r_s 2 4) (M 1 0 0 -2))) (T r (M 2 0 -2 1.5)))
+<code/>
+
+<language>
+WHAT: circle | WHERE: in the center
+WHAT: 12 small squares | WHERE: evenly spaced around the outside of the circle, touching it
+WHAT: small circle | WHERE: in the middle
+WHAT: 4 circles | WHERE: in a ring between the middle circle and the edge
+<language/>
+<code>
+(C (C (C (T c (M 8 0 0 0)) (repeat (T r (M 1 0 4.5 0)) 12 (M 1 (/ pi 6) 0 0))) (T c (M 2 0 0 0))) (repeat (T c (M 1.5 0 2.5 0)) 4 (M 1 (/ pi 2) 0 0)))
+<code/>
+
+<language>
+WHAT: wide rectangle| WHERE: in the center
+WHAT: 2 circles | WHERE: side by side in the left half of the rectangle
+WHAT: line in each circle | WHERE: from its center pointing up and to the right
+WHAT: 3 small squares | WHERE: in a column in the right part of the rectangle
+WHAT: horizontal line | WHERE: across the whole rectangle near the bottom
+<language/>
+<code>
+(C (C (C (C (r_s 18 10) (repeat (T c (M 4 0 -6 1)) 2 (M 1 0 5 0))) (repeat (T l (M 2 (/ pi 4) -6 1)) 2 (M 1 0 5 0))) (repeat (T r (M 1.5 0 5 3)) 3 (M 1 0 0 -2))) (T l (M 18 0 -9 -3)))
+<code/>
+
+small circle | in the upper middle of the page
+6 circles | around the small circle, touching it, like petals
+long vertical line | going down from under the petals, like a stem
+two short slanted lines | on either side of the stem, angled up, like leaves
+horizontal line | at the bottom of the stem, like the ground
+<language>
+WHAT: small circle | WHERE: in the upper middle of the page
+WHAT: 6 circles | WHERE: around the small circle, touching it, like petals
+WHAT: long vertical line | WHERE: going down from under the petals, like a stem
+WHAT: two short slanted lines | WHERE: on either side of the stem, angled up, like leaves
+WHAT: horizontal line | WHERE: at the bottom of the stem, like the ground
+<language/>
+<code>
+(C (C (C (C (T c (M 2 0 0 4)) (T (repeat (T c (M 2 0 2 0)) 6 (M 1 (/ pi 3) 0 0)) (M 1 0 0 4))) (T l (M 8 (- 0 (/ pi 2)) 0 1))) (C (T l (M 2 (/ pi 4) 0 -3)) (T l (M 2 (* 3 (/ pi 4)) 0 -3)))) (T l (M 8 0 -4 -7)))
+<code/>

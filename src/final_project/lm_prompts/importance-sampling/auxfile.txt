@@ -1,0 +1,125 @@
+Description of the programming language
+
+Each program in the language is an S-expression of the form (function arg1 arg2 ...)
+Running the program will produce a drawing.
+
+Here is a definition of the base parts of the language:
+
+“l” is a line from (0,0) to (1,0)
+“c” is a circle of diameter 1 (radius 0.5) centered at the origin
+“r” is a 1 by 1 square centered at the origin
+"(r_s width height) is a width by height rectabgle centered at the origin
+“(M scale angle delta_x delta_y)” creates a transform where "scale" is the amount to scale the object, "angle" is the amount to rotate the object, "delta_x" is how much to shift the object along the x-axis, "delta_y" is how much to shift the object along the y-axis
+"(T drawing m)" applies transform m to the drawing. Nested transforms work inside out, so (T (T d A) B) applies A then B
+"(C a b)" draws a and b together. This can be nested to draw more than two parts together such as (C (C a b ) z)
+"(repeat drawing n m)" draws n 
+any number literal works such as integers like 3 and floats like -0.75. "pi" is also a usable number.
+"(+ a b)" adds a and b
+"(- a b)" subtracts b from a
+"(* a b)" mulitplies a and b
+"(/ a b)" divides a by b
+"(pow a b)" mulitples a by itself b times
+"(max a b)" takes the max of a and b
+"(min a b)" takes the min of a and b
+"(sin a)" takes the sine of a
+"(cos a)" takes the cosine of a
+"(tan a)" takes the tangent of a
+
+Here is a definition of the grammar of the language:
+
+program   ::= drawing
+
+drawing   ::= "l" | "c" | "r" | "empt"
+            | "(" "r_s" number number ")"
+            | "(" "T" drawing transform ")"
+            | "(" "C" drawing drawing ")"
+            | "(" "repeat" drawing number transform ")"
+
+transform ::= "(" "M" number number number number ")"
+
+number    ::= literal | "pi"
+            | "(" binop number number ")"
+            | "(" unop number ")"
+
+binop     ::= "+" | "-" | "*" | "/" | "pow" | "max" | "min"
+unop      ::= "sin" | "cos" | "tan"
+
+literal   ::= ["-"] digit ["." digits]
+
+digits    ::= "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" |
+
+Your task is to translate from natural language instructions to programs written in the programming language defined above.
+The resulting program should be a single unified program with clear start and end parentheses.
+
+Here are a few examples of the translation from natural language instructions to code.
+Each example has the natural language instruction delimited by language tags, followed by the code translation delimited by code tags.
+The language instruction consists of a sequence of "WHAT" and a "WHERE" statements.
+The "WHAT" describes the object, and the "WHERE" describes where to put the object.
+
+<language>
+WHAT: large hexagon | WHERE: in the center
+<language/>
+<code>
+(T (repeat (T l (M 1 0 -0.5 (/ 0.5 (tan (/ pi 6))))) 6 (M 1 (/ (* 2 pi) 6) 0 0)) (M 4 0 0 0))
+<code/>
+
+<language>
+WHAT: big circle | WHERE: in the center
+<language/>
+<code>
+(T c (M 8 0 0 0))
+<code/>
+
+<language>
+WHAT: small rectangle | WHERE: to the right of the page
+<language/>
+<code>
+(T (r_s 12 4) (M 0.5 0 5 1))
+<code/>
+
+<language>
+WHAT: wide rectangle | WHERE: in the middle of the page
+<language/>
+<code>
+(r_s 16 6)
+<code/>
+
+<language>
+WHAT: long flat rectangle | WHERE: across the middle of the page
+<language/>
+<code>
+(T (r_s 16 2) (M 1 0 0 2))
+<code/>
+
+You will now get a sequence of natural language instructions delimited by the language tags along with the first code tag.
+Generate the corresponding code translation along with the code tag denoting the end of the translation.
+
+<language>
+WHAT: large circle | WHERE: in the middle of the page
+<language/>
+
+
+
+messages = [
+    {"role": "user", "content": prompt}
+]
+text = tokenizer.apply_chat_template(
+    messages,
+    tokenize=False,
+    add_generation_prompt=True,
+    enable_thinking=False 
+)
+model_inputs = tokenizer([text], return_tensors="pt").to(model.device)
+
+# conduct text completion
+generated_ids = model.generate(
+    **model_inputs,
+    max_new_tokens=1024,
+    do_sample=True,
+    temperature=0.7,
+    top_p=0.8,
+    top_k=20,
+    min_p=0.0,
+)
+output_ids = generated_ids[0][len(model_inputs.input_ids[0]):].tolist() 
+tokenizer.decode(output_ids)

@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.10"
 dependencies = [
+    "accelerate>=1.15.0",
     "dill>=0.4.1",
     "frozendict>=2.5.1",
     "imageio>=2.38.0",
@@ -21,6 +22,7 @@ dependencies = [
     "pycairo>=1.29.2",
     "scikit-learn>=1.7.2",
     "torch>=2.14.1",
+    "transformers>=5.20.2",
 ]
 
 [project.scripts]
