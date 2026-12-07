@@ -12,6 +12,7 @@ dependencies = [
     "dill>=0.4.1",
     "frozendict>=2.5.1",
     "imageio>=2.38.0",
+    "matplotlib>=3.10.9",
     "nltk>=3.10.4",
     "num2words>=0.5.14",
     "numpy>=2.2.6",
