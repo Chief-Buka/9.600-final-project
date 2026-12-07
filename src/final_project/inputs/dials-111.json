@@ -1,0 +1,10 @@
+{
+    "instructions": [
+        "WHAT: big rectangle that is short but long | WHERE: center of page",
+        "WHAT: 5 squares in a line | WHERE: inside the big rectangle",
+        "WHAT: 5 circles with a line running from center to just outside at the 12:00 mark | WHERE: center of the squares",
+        "WHAT: 2 small rectangles, slightly taller than the squares but not very wide | WHERE: on either side of the main rectangle like ears"
+    ],
+    "object": "dials",
+    "id": "111"
+}

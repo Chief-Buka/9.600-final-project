@@ -1,0 +1,11 @@
+{
+    "instructions": [
+        "WHAT: a large rectangle | WHERE: in the centre of the page, long ways",
+        "WHAT: a smaller upright rectangle | WHERE: attached to the right short end of the big rectangle",
+        "WHAT: an even smaller rectangle | WHERE: attached to the side of the previous rectangle",
+        "WHAT: two wheels | WHERE: on the bottom of the large rectangle on the left hand side",
+        "WHAT: two more wheels | WHERE: attached to the right hand side of the whole drawing (overlapping the two smaller rectangles) as if they were truck wheels"
+    ],
+    "object": "wheels",
+    "id": "071"
+}

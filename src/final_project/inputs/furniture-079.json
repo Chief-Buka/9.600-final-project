@@ -1,0 +1,10 @@
+{
+    "instructions": [
+        "WHAT: a large rectangle, shorter sides on the top and bottom | WHERE: centered in the middle of the page",
+        "WHAT: three smaller rectangles, shorter sides on the right and left | WHERE: spaced equidistantly inside the largest rectangle as drawers",
+        "WHAT: 2 circles equidistant from the vertical media | WHERE: spaced toward the vertical median in each of the three drawers",
+        "WHAT: two small squares | WHERE: centered inside the smaller circles in each of the three drawers"
+    ],
+    "object": "furniture",
+    "id": "079"
+}

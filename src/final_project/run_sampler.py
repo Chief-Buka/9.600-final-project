@@ -209,16 +209,25 @@ def load_gen_model_text():
     return text
 
 def load_and_prepare_nl_exprs():
-    exprs = [
-        "WHAT: tall rectangle | WHERE: in the center of the page",
-        "WHAT: triangle | WHERE: on top of the rectangle",
-        "WHAT: two circles | WHERE: stacked in the upper half of the rectangle",
-        "WHAT: two slanted lines | WHERE: from the lower sides of the rectangle, angled down and outward",
-    ]
-    return exprs
+    with open("./inputs/filenames.txt", "r") as f:
+        filenames = f.readlines()
+    all_inputs = []
+    for filename in filenames:
+        with open(f"./inputs/{filename}.json", "r") as f:
+            input_dict = json.load(f)
+            all_inputs.append(input_dict)
+    return all_inputs
 
-def save_model_outputs(outputs):
-    with open("./outputs/outputs.json", "w") as f:
+    # exprs = [
+    #     "WHAT: tall rectangle | WHERE: in the center of the page",
+    #     "WHAT: triangle | WHERE: on top of the rectangle",
+    #     "WHAT: two circles | WHERE: stacked in the upper half of the rectangle",
+    #     "WHAT: two slanted lines | WHERE: from the lower sides of the rectangle, angled down and outward",
+    # ]
+    # return exprs
+
+def save_model_outputs(outputs, object_id):
+    with open(f"./outputs/{object_id}.json", "w") as f:
         json.dump(outputs, f, indent=4)
     print("Saved model outputs.")
 
@@ -232,11 +241,14 @@ def main():
     model, tokenizer = initialize_lm()
     print("done.")
     print("Loading and formatting natural language expressions...", end="")
-    nl_exprs = load_and_prepare_nl_exprs()
+    nl_exprs_info = load_and_prepare_nl_exprs()
     print("done.")
     print("starting smc")
-    all_states = particle_filter(5, nl_exprs, model, tokenizer, init_prompt_template, update_prompt_template, gen_model_prompt_template)
-    save_model_outputs(all_states)
+    for object_info in nl_exprs_info:
+        object_id = object_info["object"] + "-" + object_info["id"]
+        nl_exprs = object_info["instructions"]
+        all_states = particle_filter(10, nl_exprs, model, tokenizer, init_prompt_template, update_prompt_template, gen_model_prompt_template)
+        save_model_outputs(all_states, object_id)
     # load all files in, and maybe get terminal args
     # initialize the language model
     # format the natural language exprs to WHAT WHERE format

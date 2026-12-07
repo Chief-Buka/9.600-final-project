@@ -1,0 +1,9 @@
+{
+    "instructions": [
+        "WHAT: circle | WHERE: medium size in middle of page",
+        "WHAT: smaller cirlce | WHERE: inside first circle",
+        "WHAT: draw two tiny squares in between the two circles | WHERE: one diagnol from top right corner and one diagonal from bottom left corner (would be able to draw a straiight line between both circles and the line would end up hitting both corners of the page)"
+    ],
+    "object": "nuts-bolts",
+    "id": "102"
+}

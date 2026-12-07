@@ -1,0 +1,10 @@
+{
+    "instructions": [
+        "WHAT: a medium-sized hexagon | WHERE: in the middle of the page",
+        "WHAT: a smaller hexagon in the same orientation | WHERE: at the center of the larger hexagon",
+        "WHAT: a very small circle | WHERE: almost touching the top-right edge of the larger hexagon",
+        "WHAT: a very small circle  | WHERE: almost touching the bottom-left edge of the larger hexagon"
+    ],
+    "object": "nuts-bolts",
+    "id": "150"
+}
