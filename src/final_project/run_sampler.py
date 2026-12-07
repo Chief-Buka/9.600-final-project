@@ -213,7 +213,7 @@ def load_and_prepare_nl_exprs():
         filenames = f.readlines()
     all_inputs = []
     for filename in filenames:
-        with open(f"./inputs/{filename}.json", "r") as f:
+        with open(f"./inputs/{filename.strip()}.json", "r") as f:
             input_dict = json.load(f)
             all_inputs.append(input_dict)
     return all_inputs
